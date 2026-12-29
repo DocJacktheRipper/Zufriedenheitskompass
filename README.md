@@ -2,7 +2,7 @@
 
 Prototyp, um Zufriedenheit ganzheitlich zu erfassen, ähnlich wie Bhutans Bruttonationalglück, aber für einzelne Menschen, und dabei die **Ursachen für Unzufriedenheit** zu sammeln.
 
-Keine Diagnose, kein Ersatz für Beratung oder Therapie. Technik und Teile des Codes stammen aus [VisBed](../VisBed).
+Keine Diagnose, kein Ersatz für Beratung oder Therapie. Technik und Teile des Codes stammen aus [VisBed („Visualisiere Bedürfnisse“)](https://github.com/DocJacktheRipper/VisualisiereBeduerfnisse).
 
 > **Mit KI erstellt:** Code, Tests und Dokumentation dieses Repositorys sind mit Hilfe von KI entstanden, mit [Claude Code](https://claude.com/claude-code) (Anthropic). Idee, Konzept und Anforderungen stammen vom Projektautor, der die Ergebnisse geprüft und getestet hat. Commits mit KI-Beteiligung tragen die Zeile `Co-Authored-By: Claude`. Mehr dazu unter [Entstehung](#entstehung).
 

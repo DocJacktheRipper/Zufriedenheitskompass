@@ -20,7 +20,7 @@ Stand: 29.12.2026, erster Prototyp.
 ## Offen
 
 - Exposé zum Bruttonationalglück einbeziehen (lag beim Start nicht vor).
-- Feinere Ebene unter Maslow, z. B. die 13 Bedürfnisse nach Desmet & Fokkinga (in VisBed vorhanden) als vierter Schritt.
+- Feinere Ebene unter Maslow, z. B. die 13 Bedürfnisse nach Desmet & Fokkinga (in [VisBed](https://github.com/DocJacktheRipper/VisualisiereBeduerfnisse) vorhanden) als vierter Schritt.
 - Gemeinsame, anonyme Auswertung vieler Check-ins: Welche Ursachen und Lebensbereiche tauchen am häufigsten auf? Dafür Export-Format und Einwilligung klären.
 - Kurzbefragung nach dem Check-in (Nutzen, Verständlichkeit).
 - Gefühlsliste und vorbereitete Gründe fachlich prüfen.
