@@ -41,6 +41,10 @@ npm run demo-gif # docs/demo.gif neu erzeugen (Demo-Modus, Beispieldaten)
 
 **Android:** wie bei VisBed: `npm run android` → `release/Kompass.apk` (Java und SDK unter `~/Android`). Beim ersten Einschalten der Erinnerung fragt Android, ob die App Benachrichtigungen senden darf.
 
+**Bauen ohne eigene Einrichtung (GitHub Actions):** Auf GitHub unter *Actions* → „Android-APK bauen“ → *Run workflow*. Nach etwa 5 Minuten liegt die APK unten auf der Seite des Laufs unter *Artifacts* (als ZIP, 30 Tage). Der Workflow läuft nur von Hand, nicht bei jedem Push.
+
+**Signatur:** Alle Builds (GitHub und lokal) sollen mit demselben Schlüssel signiert sein, sonst lässt sich eine neue APK nicht über die installierte App installieren. Gradle nimmt ihn aus den Umgebungsvariablen `ANDROID_KEYSTORE_FILE` und `ANDROID_KEYSTORE_PASSWORD` (Alias `androiddebugkey`), ohne sie den Debug-Schlüssel des Rechners. Auf GitHub stehen dafür zwei Secrets im Repository (*Settings* → *Secrets and variables* → *Actions*): `ANDROID_KEYSTORE_BASE64` (`base64 -w0 app-signing.jks`) und `ANDROID_KEYSTORE_PASSWORD`. Der Schlüssel gehört nie ins Repository.
+
 ## Speichern
 
 Beim Start fragt die App nach dem Passwort (beim ersten Mal: festlegen; überspringbar). Ist sie entsperrt, wird jeder Check-in ab der Auswertung automatisch gespeichert, auch spätere Änderungen. Verschlüsselt im Browser bzw. in der App (AES-GCM-256, Schlüssel per PBKDF2 aus dem Passwort, automatische Sperre nach 5 Minuten im Hintergrund). Code aus VisBed übernommen.
