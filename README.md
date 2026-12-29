@@ -4,6 +4,8 @@ Prototyp, um Zufriedenheit ganzheitlich zu erfassen, ähnlich wie Bhutans Brutto
 
 Keine Diagnose, kein Ersatz für Beratung oder Therapie. Technik und Teile des Codes stammen aus [VisBed](../VisBed).
 
+<p align="center"><img src="docs/demo.gif" alt="Demo: ein Check-in vom Gefühl über die Bedürfnisse bis zu den Gründen, danach der Verlauf" width="390"></p>
+
 ## Ablauf: vom Groben ins Feine
 
 1. **Wie geht es dir gerade?** Gefühle auswählen (angenehm und unangenehm, eigenes möglich), Stärke je 1–10.
@@ -25,6 +27,7 @@ npm run dev      # Entwicklungsserver
 npm test         # Tests der Kernlogik und der Prompts
 npm run check    # Typprüfung
 npm run build    # statische Web-App nach dist/
+npm run demo-gif # docs/demo.gif neu erzeugen (Demo-Modus, Beispieldaten)
 ```
 
 **KI:** Ohne Einstellung läuft eine Demo (vorbereitete Gründe, feste Nachfragen, nichts verlässt das Gerät). Mit Mistral wie bei VisBed: Schlüssel unter „Einstellungen“ eintragen oder beim Entwickeln in `.env` (`MISTRAL_API_KEY`); dann reicht der Entwicklungsserver die Anfragen weiter, der Schlüssel bleibt auf dem Server. Standard: `mistral-small-latest` für Vorschläge, `mistral-large-latest` für das Gespräch (genauer, aber langsamer; in den Einstellungen änderbar).
