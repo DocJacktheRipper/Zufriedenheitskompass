@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Kompass</string>
+    <string name="title_activity_main">Kompass</string>
+    <string name="package_name">app.zufriedenheitskompass</string>
+    <string name="custom_url_scheme">app.zufriedenheitskompass</string>
+</resources>

@@ -1,0 +1,47 @@
+# Zufriedenheitskompass (Arbeitstitel)
+
+Prototyp, um Zufriedenheit ganzheitlich zu erfassen, ähnlich wie Bhutans Bruttonationalglück, aber für einzelne Menschen, und dabei die **Ursachen für Unzufriedenheit** zu sammeln.
+
+Keine Diagnose, kein Ersatz für Beratung oder Therapie. Technik und Teile des Codes stammen aus [VisBed](../VisBed).
+
+## Ablauf: vom Groben ins Feine
+
+1. **Wie geht es dir gerade?** Gefühle auswählen (angenehm und unangenehm, eigenes möglich), Stärke je 1–10.
+2. **Bedürfnisse** nach Maslow, je 1 (fehlt sehr) bis 10 (voll erfüllt): Körper, Sicherheit, Zugehörigkeit, Anerkennung, Entfaltung.
+3. **Woran liegt es?** Die App schlägt die am schlechtesten erfüllten Bereiche vor (alle unter 7, höchstens 3; sonst den niedrigsten). Je Bereich ein Gespräch: Der Chatbot fragt, warum der Wert nicht gut ist. Daneben Vorschläge möglicher Gründe zum Antippen (wie bei VisBed), eigene Gründe, und für jeden Grund ein Regler 1–10 „wie stark“. Jeder Grund gehört zu einem **Lebensbereich** (angelehnt an die neun GNH-Domänen), änderbar.
+4. **Auswertung:** Bereiche über der Schwelle (wie die „sufficiency cut-offs“ im GNH-Index), Durchschnitt, Gefühlslage, Gründe je Bereich und summiert je Lebensbereich. Export als JSON.
+
+**Verlauf:** Gefühlslage über die Zeit, häufigste Gefühle, jeder Bedürfnisbereich als kleines Liniendiagramm, Gründe je Lebensbereich und wiederkehrende Gründe; Zeitraum 7/30/90 Tage oder alles, auch als Tabelle. Punkte antippen öffnet den Check-in.
+
+**Erinnerungen:** Uhrzeiten (bis zu 6) und Wochentage frei wählbar, mit Vorlagen. In der Android-App plant das System die Benachrichtigungen (Plugin `@capacitor/local-notifications`), sie kommen auch bei geschlossener App; Antippen startet einen neuen Check-in. Im Browser nur, solange die Seite offen ist.
+
+## Starten
+
+Benötigt Node.js 22.12 oder neuer.
+
+```sh
+npm install
+npm run dev      # Entwicklungsserver
+npm test         # Tests der Kernlogik und der Prompts
+npm run check    # Typprüfung
+npm run build    # statische Web-App nach dist/
+```
+
+**KI:** Ohne Einstellung läuft eine Demo (vorbereitete Gründe, feste Nachfragen, nichts verlässt das Gerät). Mit Mistral wie bei VisBed: Schlüssel unter „Einstellungen“ eintragen oder beim Entwickeln in `.env` (`MISTRAL_API_KEY`); dann reicht der Entwicklungsserver die Anfragen weiter, der Schlüssel bleibt auf dem Server. Standard: `mistral-small-latest` für Vorschläge, `mistral-large-latest` für das Gespräch (genauer, aber langsamer; in den Einstellungen änderbar).
+
+**Android:** wie bei VisBed: `npm run android` → `release/Kompass.apk` (Java und SDK unter `~/Android`). Beim ersten Einschalten der Erinnerung fragt Android, ob die App Benachrichtigungen senden darf.
+
+## Speichern
+
+Beim Start fragt die App nach dem Passwort (beim ersten Mal: festlegen; überspringbar). Ist sie entsperrt, wird jeder Check-in ab der Auswertung automatisch gespeichert, auch spätere Änderungen. Verschlüsselt im Browser bzw. in der App (AES-GCM-256, Schlüssel per PBKDF2 aus dem Passwort, automatische Sperre nach 5 Minuten im Hintergrund). Code aus VisBed übernommen.
+
+## Aufbau
+
+| Ordner | Inhalt |
+|---|---|
+| `src/core/` | Datenmodell und Logik ohne Oberfläche: `emotions.ts`, `needs.ts` (Maslow-Bereiche mit vorbereiteten Gründen), `domains.ts` (Lebensbereiche/GNH), `checkin.ts` (Fokus, Schwelle, Auswertung), `vault.ts` |
+| `src/providers/` | `demo.ts`, `mistral/` (Prompts, API, Streaming); Schnittstelle in `types.ts` |
+| `src/ui/` | Svelte-Komponenten, je Schritt eine |
+| `tests/` | Tests für Kernlogik, Demo und Prompts |
+
+Ein Check-in ist reines JSON (`src/core/types.ts`) und lässt sich so exportieren und später über viele Personen auswerten.
