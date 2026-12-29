@@ -11,7 +11,7 @@ const contentSecurityPolicy: Plugin = {
     html.replace(
       '<meta charset="UTF-8" />',
       `<meta charset="UTF-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.mistral.ai https://api.eu.mistral.ai" />`,
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; media-src 'self' blob:" />`,
     ),
 };
 

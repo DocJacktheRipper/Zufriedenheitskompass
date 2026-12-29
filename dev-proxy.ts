@@ -7,6 +7,9 @@ const TARGETS: Record<string, string> = {
   global: 'https://api.mistral.ai',
 };
 
+/** Nur diese Pfade werden weitergeleitet: Gespräch und Spracheingabe. */
+const ALLOWED = ['v1/chat/completions', 'v1/audio/transcriptions'];
+
 /**
  * Nur für `npm run dev`: leitet /api/mistral/<region>/… an Mistral weiter und
  * ergänzt den Schlüssel aus .env. So landet er nie im Browser oder im Build.
@@ -26,7 +29,8 @@ export function mistralDevProxy(): Plugin {
         }
         const [, region = '', ...rest] = url.split('/');
         const target = TARGETS[region];
-        if (!key || !target || req.method !== 'POST' || rest.join('/') !== 'v1/chat/completions') {
+        const path = rest.join('/');
+        if (!key || !target || req.method !== 'POST' || !ALLOWED.includes(path)) {
           res.statusCode = key ? 404 : 401;
           res.end();
           return;
@@ -36,9 +40,10 @@ export function mistralDevProxy(): Plugin {
         const controller = new AbortController();
         res.on('close', () => controller.abort());
         try {
-          const upstream = await fetch(`${target}/v1/chat/completions`, {
+          const upstream = await fetch(`${target}/${path}`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+            // Bei Sprachaufnahmen multipart/form-data mit Grenze: unverändert weitergeben.
+            headers: { 'Content-Type': req.headers['content-type'] ?? 'application/json', Authorization: `Bearer ${key}` },
             body: Buffer.concat(chunks),
             signal: controller.signal,
           });

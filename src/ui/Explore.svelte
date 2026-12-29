@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Dictation from './Dictation.svelte';
   import { onMount, untrack } from 'svelte';
   import { addCause, getExploration, normalizeLabel, removeCause, setCauseIntensity, updateExploration } from '../core/checkin';
   import { DOMAIN_IDS, DOMAINS, type DomainId } from '../core/domains';
@@ -162,6 +163,7 @@
           onkeydown={(e) => e.key === 'Enter' && !e.shiftKey && send(e)}></textarea>
         <button class="btn primary" disabled={!draft.trim() || streaming !== null}>Senden</button>
       </form>
+      <Dictation ontext={(text) => (draft = draft.trim() ? `${draft.trimEnd()} ${text}` : text)} />
       {#if !provider.understandsText}
         <p class="muted small">Demo ohne KI: Die Nachfragen sind vorbereitet und gehen nicht auf deinen Text ein.</p>
       {/if}

@@ -32,6 +32,10 @@ npm run demo-gif # docs/demo.gif neu erzeugen (Demo-Modus, Beispieldaten)
 
 **KI:** Ohne Einstellung läuft eine Demo (vorbereitete Gründe, feste Nachfragen, nichts verlässt das Gerät). Mit Mistral wie bei VisBed: Schlüssel unter „Einstellungen“ eintragen oder beim Entwickeln in `.env` (`MISTRAL_API_KEY`); dann reicht der Entwicklungsserver die Anfragen weiter, der Schlüssel bleibt auf dem Server. Standard: `mistral-small-latest` für Vorschläge, `mistral-large-latest` für das Gespräch (genauer, aber langsamer; in den Einstellungen änderbar).
 
+**Eigene API:** In den Einstellungen lässt sich statt Mistral jede OpenAI-kompatible Schnittstelle eintragen, mit freier Adresse (bis einschließlich `/v1`), Schlüssel (optional) und Modell, etwa OpenAI, OpenRouter, Groq, Ollama oder LM Studio. Kann das Modell kein `json_schema`, fragt die App automatisch mit `json_object` und schließlich nur per Anweisung. Der Server muss Anfragen aus dem Browser erlauben (CORS). Schlüssel werden wie bei Mistral nur auf Wunsch und verschlüsselt gemerkt.
+
+**Spracheingabe:** Standardmäßig aus; erst wenn sie in den Einstellungen gewählt ist, erscheint im Gespräch ein 🎤. Entweder über die Spracherkennung des Browsers (Chrome/Edge schicken die Aufnahme an Google bzw. Microsoft; in der Android-App nicht verfügbar) oder über die eingestellte API (`/audio/transcriptions`, bei Mistral `voxtral-mini-latest`, sonst `whisper-1`, änderbar).
+
 **Android:** wie bei VisBed: `npm run android` → `release/Kompass.apk` (Java und SDK unter `~/Android`). Beim ersten Einschalten der Erinnerung fragt Android, ob die App Benachrichtigungen senden darf.
 
 ## Speichern

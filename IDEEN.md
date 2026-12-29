@@ -31,3 +31,4 @@ Stand: 29.12.2026, erster Prototyp.
 
 - Entsperren per Fingerabdruck in der Android-App (am Gerät noch zu testen).
 - Keine Mindestlänge mehr für das Passwort.
+- Eigene OpenAI-kompatible API mit freiem Modell; Spracheingabe (Browser oder Transkriptions-API), nur auf Wunsch.

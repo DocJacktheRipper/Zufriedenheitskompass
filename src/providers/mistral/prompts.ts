@@ -71,6 +71,10 @@ export const CAUSE_SCHEMA = {
   },
 };
 
+/** Für Schnittstellen ohne strukturierte Ausgabe: das Format im Text beschreiben. */
+export const CAUSE_JSON_HINT = `Antworte ausschließlich mit einem JSON-Objekt ohne weiteren Text, genau in dieser Form:
+{"analysis": "…", "crisis": false, "causes": [{"label": "…", "domain": "${DOMAIN_IDS.join('|')}"}]}`;
+
 export function buildCauseMessages(context: ExploreContext, count: number): ApiMessage[] {
   const area = AREAS[context.areaId];
   const talked = context.chat.some((m) => m.role === 'user');
@@ -102,7 +106,11 @@ Nichts wiederholen, auch nichts sehr Ähnliches zu diesen Gründen: ${context.kn
 
 /** Prüft die Antwort und wirft Ungültiges und Doppeltes heraus. */
 export function parseCauseResult(text: string, known: string[], count: number): CauseResult {
-  const data = JSON.parse(text) as { crisis?: unknown; causes?: unknown };
+  // Andere Modelle packen das JSON gern in Codeblöcke, Erklärungen oder <think>-Abschnitte.
+  const plain = text.replace(/<think>[\s\S]*?<\/think>/g, '');
+  const start = plain.indexOf('{');
+  const end = plain.lastIndexOf('}');
+  const data = JSON.parse(start >= 0 && end > start ? plain.slice(start, end + 1) : plain) as { crisis?: unknown; causes?: unknown };
   const seen = new Set(known.map(normalizeLabel));
   const causes: SuggestedCause[] = [];
   for (const raw of Array.isArray(data.causes) ? data.causes : []) {

@@ -20,6 +20,8 @@ interface Content {
   entries: SavedEntry[];
   /** Mistral-Schlüssel, falls „merken“ angekreuzt ist */
   apiKey: string;
+  /** Schlüssel der eigenen API, ebenso */
+  customKey?: string;
 }
 
 type Status = 'none' | 'locked' | 'open';
@@ -38,13 +40,14 @@ export const vault = $state({
 
 let key: VaultKey | null = null;
 let apiKey = '';
+let customKey = '';
 /** Nur solange entsperrt: damit sich der Fingerabdruck auch später noch einrichten lässt. */
 let password = '';
 let answer: ((ok: boolean) => void) | null = null;
 
 async function persist() {
   if (!key) throw new Error('Tresor ist gesperrt.');
-  const content: Content = { entries: $state.snapshot(vault.entries) as SavedEntry[], apiKey };
+  const content: Content = { entries: $state.snapshot(vault.entries) as SavedEntry[], apiKey, customKey };
   localStorage.setItem(VAULT_KEY, JSON.stringify(await seal(key, content)));
 }
 
@@ -59,6 +62,7 @@ export async function createVault(newPassword: string) {
   key = await newKey(newPassword);
   password = newPassword;
   apiKey = settings.remember ? settings.apiKey || legacyApiKey : '';
+  customKey = settings.remember ? settings.customKey : '';
   vault.status = 'open';
   await persist();
   localStorage.removeItem(LEGACY_KEY);
@@ -75,9 +79,11 @@ export async function unlockVault(given: string) {
   key = result.vaultKey;
   password = given;
   apiKey = result.content.apiKey ?? '';
+  customKey = result.content.customKey ?? '';
   vault.entries = parseSaved(JSON.stringify(result.content.entries ?? []));
   vault.status = 'open';
   if (settings.remember && apiKey) settings.apiKey = apiKey;
+  if (settings.remember && customKey) settings.customKey = customKey;
   finish(true);
 }
 
@@ -88,8 +94,8 @@ export function lockVault() {
   vault.entries = [];
   vault.status = 'locked';
   // Ein gemerkter Schlüssel ist nur entsperrt im Speicher.
-  if (settings.remember) settings.apiKey = '';
-  apiKey = '';
+  if (settings.remember) settings.apiKey = settings.customKey = '';
+  apiKey = customKey = '';
 }
 
 export function cancelRequest() {
@@ -103,11 +109,11 @@ export function resetVault() {
   void disableBiometric();
   key = null;
   password = '';
-  apiKey = '';
+  apiKey = customKey = '';
   vault.entries = [];
   vault.status = 'none';
   vault.legacy = false;
-  if (settings.remember) settings.apiKey = '';
+  if (settings.remember) settings.apiKey = settings.customKey = '';
   finish(false);
 }
 
@@ -139,16 +145,17 @@ export async function deleteSaved(id: string) {
   await persist();
 }
 
-/** Merkt sich den Mistral-Schlüssel verschlüsselt (leer: vergessen). */
-export async function rememberApiKey(value: string) {
-  if (value === apiKey) return;
-  if (!value) {
-    apiKey = '';
+/** Merkt sich die Schlüssel (Mistral, eigene API) verschlüsselt; leer: vergessen. */
+export async function rememberApiKeys(keys: { apiKey: string; customKey: string }) {
+  if (keys.apiKey === apiKey && keys.customKey === customKey) return;
+  if (!keys.apiKey && !keys.customKey) {
+    apiKey = customKey = '';
     if (vault.status === 'open') await persist();
     return;
   }
   if (!(await ensureOpen())) return;
-  apiKey = value;
+  apiKey = keys.apiKey;
+  customKey = keys.customKey;
   await persist();
 }
 
