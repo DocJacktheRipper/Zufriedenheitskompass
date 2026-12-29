@@ -35,6 +35,42 @@
   let stored = $state.raw<{ savedAt: string; checkIn: CheckIn } | null>(null);
   const dirty = $derived(stored !== null && stored.checkIn !== checkIn);
   let crisis = $state(false);
+  /** Schritt des Check-ins, an dem man zuletzt war: dorthin geht es beim Fortsetzen zurück. */
+  let sessionStep = $state<Step>('emotions');
+  /** Wohin „Zurück“ aus dem Verlauf führt. */
+  let returnTo = $state<Step>('start');
+
+  /**
+   * Ein angefangener Check-in bleibt erhalten, bis er verworfen oder die App geschlossen
+   * wird: auch wenn man zwischendurch den Verlauf oder einen alten Check-in ansieht.
+   * Dafür wird er hier „geparkt“, solange ein gespeicherter Check-in offen ist.
+   */
+  interface Session { checkIn: CheckIn; stored: typeof stored; step: Step; areaId: AreaId | null; crisis: boolean }
+  let parked = $state.raw<Session | null>(null);
+  /** Ungespeicherte Angaben im gerade offenen Check-in */
+  const unsaved = $derived(isTouched(checkIn) && (stored === null || dirty));
+  /** Was die Startseite zum Fortsetzen anbietet */
+  const draft = $derived<Session | null>(parked ?? (unsaved && stored === null ? current() : null));
+
+  function current(): Session {
+    return { checkIn, stored, step: sessionStep, areaId, crisis };
+  }
+
+  function restore(session: Session) {
+    checkIn = session.checkIn;
+    stored = session.stored;
+    areaId = session.areaId;
+    crisis = session.crisis;
+    sessionStep = session.step;
+  }
+
+  function reset() {
+    checkIn = createCheckIn();
+    stored = null;
+    areaId = null;
+    crisis = false;
+    sessionStep = 'emotions';
+  }
   let about = $state<About>();
   let settingsDialog = $state<Settings>();
   let remindersDialog = $state<Reminders>();
@@ -50,7 +86,8 @@
     void applyReminders().catch(() => {});
     // Tippen auf die Erinnerung: gleich einen neuen Check-in beginnen.
     onReminderTap(() => {
-      if (step === 'start' || step === 'history' || (step === 'summary' && !dirty)) newCheckIn();
+      if (draft) resume();
+      else if (step === 'start' || step === 'history' || (step === 'summary' && !dirty)) newCheckIn(false);
     });
   });
 
@@ -67,29 +104,50 @@
     return () => clearTimeout(timer);
   });
 
-  function newCheckIn() {
-    checkIn = createCheckIn();
-    stored = null;
-    crisis = false;
+  function newCheckIn(ask = true) {
+    if (ask && draft && !confirm('Den angefangenen Check-in verwerfen und neu beginnen?')) return;
+    parked = null;
+    reset();
     go('emotions');
   }
 
+  function resume() {
+    if (parked) {
+      restore(parked);
+      parked = null;
+    }
+    go(sessionStep);
+  }
+
+  /** Angefangenen Check-in ausdrücklich verwerfen. */
+  function discard() {
+    if (!confirm('Angefangenen Check-in verwerfen? Deine Angaben darin gehen verloren.')) return;
+    if (parked) parked = null;
+    else reset();
+  }
+
   async function showHistory() {
-    if (await ensureOpen()) go('history');
+    if (step === 'history' || !(await ensureOpen())) return;
+    returnTo = step;
+    go('history');
   }
 
   function go(next: Step) {
     step = next;
+    if (next !== 'start' && next !== 'history') sessionStep = next;
     window.scrollTo({ top: 0 });
   }
 
-  function restart() {
-    const unsaved = stored ? dirty : isTouched(checkIn);
-    if (step !== 'start' && unsaved && !confirm('Neu anfangen? Nicht gespeicherte Angaben gehen verloren.')) return;
-    checkIn = createCheckIn();
-    stored = null;
-    crisis = false;
+  /** Zur Startseite, ohne etwas zu verwerfen: Dort lässt sich der Check-in fortsetzen. */
+  function home() {
     go('start');
+  }
+
+  /** „Neuer Check-in“ in der Auswertung */
+  function restart() {
+    if (unsaved && !confirm('Neu anfangen? Nicht gespeicherte Angaben gehen verloren.')) return;
+    reset();
+    go(parked ? 'start' : 'emotions');
   }
 
   async function save() {
@@ -100,6 +158,8 @@
   }
 
   function openSaved(entry: SavedEntry) {
+    // Angefangenen Check-in parken statt überschreiben.
+    if (!parked && unsaved && checkIn.id !== entry.id) parked = current();
     checkIn = entry.checkIn;
     stored = { savedAt: entry.savedAt, checkIn: entry.checkIn };
     crisis = false;
@@ -109,7 +169,7 @@
 
 <div class="app">
   <header>
-    <button class="brand" onclick={restart} aria-label="Zufriedenheitskompass, zum Anfang">🧭 Kompass</button>
+    <button class="brand" onclick={home} aria-label="Zufriedenheitskompass, zum Anfang">🧭 Kompass</button>
     <nav>
       <button class="btn" onclick={() => settingsDialog?.open()}>
         <span class={['dot', { ai: provider.id !== 'demo' }]} aria-hidden="true"></span>
@@ -140,7 +200,7 @@
 
   <main>
     {#if step === 'start'}
-      <Start start={newCheckIn} open={openSaved} history={showHistory} reminders={() => remindersDialog?.open()} />
+      <Start start={() => newCheckIn()} {draft} {resume} {discard} open={openSaved} history={showHistory} reminders={() => remindersDialog?.open()} />
     {:else if step === 'emotions'}
       <Emotions {checkIn} change={(c) => (checkIn = c)} next={() => go('needs')} />
     {:else if step === 'needs'}
@@ -152,7 +212,7 @@
         <Explore {checkIn} {areaId} {provider} change={(c) => (checkIn = c)} done={() => go('focus')} onCrisis={() => (crisis = true)} />
       {/key}
     {:else if step === 'history'}
-      <History entries={vault.entries} open={openSaved} back={() => go('start')} />
+      <History entries={vault.entries} open={openSaved} back={() => go(returnTo)} />
     {:else if step === 'summary'}
       <Summary {checkIn} {save} savedAt={stored?.savedAt ?? null} {dirty} more={() => go('focus')} {restart} />
     {/if}

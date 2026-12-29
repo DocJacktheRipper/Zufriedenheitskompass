@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { lightDismiss } from './lightDismiss';
   import { MISTRAL_DEFAULT_CHAT_MODEL, MISTRAL_DEFAULT_MODEL } from '../providers/mistral';
   import { devKey, mistralReady, saveSettings, settings } from './settings.svelte';
   import { biometric, disableBiometric } from './biometric.svelte';
@@ -34,7 +35,7 @@
   });
 </script>
 
-<dialog bind:this={dialog} aria-labelledby="settings-title" {onclose}>
+<dialog bind:this={dialog} {@attach lightDismiss} aria-labelledby="settings-title" {onclose}>
   <h2 id="settings-title">Einstellungen</h2>
 
   <fieldset>

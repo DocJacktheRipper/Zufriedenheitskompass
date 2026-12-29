@@ -1,6 +1,7 @@
 <script lang="ts">
+  import { lightDismiss } from './lightDismiss';
   import { ALL_DAYS, DAY_LABELS, describeReminders, MAX_TIMES, nextReminder, PRESETS } from '../core/reminders';
-  import { applyReminders, isNative, reminders } from './reminders.svelte';
+  import { applyReminders, isNative, reminders, revertReminders } from './reminders.svelte';
 
   let dialog: HTMLDialogElement;
   let note = $state('');
@@ -30,7 +31,7 @@
   }
 </script>
 
-<dialog bind:this={dialog} aria-labelledby="reminders-title">
+<dialog bind:this={dialog} {@attach lightDismiss} aria-labelledby="reminders-title" onclose={revertReminders}>
   <form onsubmit={save}>
     <h2 id="reminders-title">Erinnerung</h2>
     <p class="muted small">Damit ein Verlauf entsteht, erinnert dich die App, die Fragen erneut auszufüllen.</p>

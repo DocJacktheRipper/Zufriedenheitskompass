@@ -24,6 +24,11 @@ function load(): ReminderSettings {
 
 export const reminders = $state<ReminderSettings>(load());
 
+/** Nicht übernommene Änderungen verwerfen (Dialog geschlossen ohne „Übernehmen“). */
+export function revertReminders() {
+  Object.assign(reminders, load());
+}
+
 let onTap: () => void = () => {};
 let webTimer: ReturnType<typeof setTimeout> | undefined;
 

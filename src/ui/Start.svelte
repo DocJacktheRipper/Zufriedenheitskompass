@@ -1,16 +1,37 @@
 <script lang="ts">
   import { causesByDomain, overview } from '../core/checkin';
   import type { SavedEntry } from '../core/saved';
+  import type { CheckIn } from '../core/types';
   import { describeReminders } from '../core/reminders';
   import { reminders as reminderSettings } from './reminders.svelte';
   import { deleteSaved, ensureOpen, vault } from './vault.svelte';
 
   let {
     start,
+    draft,
+    resume,
+    discard,
     open,
     history,
     reminders,
-  }: { start: () => void; open: (entry: SavedEntry) => void; history: () => void; reminders: () => void } = $props();
+  }: {
+    start: () => void;
+    /** Angefangener, noch nicht gespeicherter Check-in */
+    draft: { checkIn: CheckIn; step: string } | null;
+    resume: () => void;
+    discard: () => void;
+    open: (entry: SavedEntry) => void;
+    history: () => void;
+    reminders: () => void;
+  } = $props();
+
+  const STEP_NAMES: Record<string, string> = {
+    emotions: 'bei den Gefühlen',
+    needs: 'bei den Bedürfnissen',
+    focus: 'bei den Gründen',
+    explore: 'im Gespräch über die Gründe',
+    summary: 'bei der Auswertung',
+  };
 
   const recent = $derived(vault.entries.slice(0, 5));
 
@@ -28,7 +49,21 @@
     In drei kurzen Schritten: Gefühle wählen, deine Bedürfnisse grob einschätzen und für die schwächsten Bereiche
     herausfinden, was dahintersteckt. Dauert etwa fünf Minuten.
   </p>
-  <div><button class="btn primary big" onclick={start}>Check-in starten</button></div>
+  {#if draft}
+    <div class="card draft" role="status">
+      <p>
+        <strong>Angefangener Check-in</strong> vom {date(draft.checkIn.createdAt)}<br />
+        <span class="muted small">Du warst {STEP_NAMES[draft.step] ?? 'mittendrin'}.</span>
+      </p>
+      <div class="draft-actions">
+        <button class="btn primary big" onclick={resume}>Fortsetzen</button>
+        <button class="btn" onclick={discard}>Verwerfen</button>
+      </div>
+    </div>
+    <div><button class="btn" onclick={start}>Neuen Check-in beginnen</button></div>
+  {:else}
+    <div><button class="btn primary big" onclick={start}>Check-in starten</button></div>
+  {/if}
 
   <div class="more">
     {#if vault.status === 'open' && vault.entries.length > 0}
@@ -79,4 +114,7 @@
   .entry { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.4rem 0.4rem 1rem; }
   .open { flex: 1; display: grid; text-align: left; border: 0; background: none; padding: 0.4rem 0; }
   .remove { border: 0; background: none; font-size: 1.3rem; color: var(--muted); min-width: 44px; min-height: 44px; }
+  .draft { display: grid; gap: 0.75rem; text-align: left; max-width: 28rem; margin: 0 auto; width: 100%; }
+  .draft p { margin: 0; }
+  .draft-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 </style>

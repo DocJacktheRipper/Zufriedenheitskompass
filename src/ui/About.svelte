@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { lightDismiss } from './lightDismiss';
   let { ai }: { ai: boolean } = $props();
   let dialog: HTMLDialogElement;
   export const open = () => dialog.showModal();
 </script>
 
-<dialog bind:this={dialog} aria-labelledby="about-title">
+<dialog bind:this={dialog} {@attach lightDismiss} aria-labelledby="about-title">
   <h2 id="about-title">Über den Zufriedenheitskompass</h2>
   <p>
     Ein Prototyp, um Zufriedenheit ganzheitlich zu erfassen, ähnlich wie Bhutans Bruttonationalglück, aber für einzelne
