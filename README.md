@@ -4,6 +4,8 @@ Prototyp, um Zufriedenheit ganzheitlich zu erfassen, ähnlich wie Bhutans Brutto
 
 Keine Diagnose, kein Ersatz für Beratung oder Therapie. Technik und Teile des Codes stammen aus [VisBed](../VisBed).
 
+> **Mit KI erstellt:** Code, Tests und Dokumentation dieses Repositorys sind mit Hilfe von KI entstanden, mit [Claude Code](https://claude.com/claude-code) (Anthropic). Idee, Konzept und Anforderungen stammen vom Projektautor, der die Ergebnisse geprüft und getestet hat. Commits mit KI-Beteiligung tragen die Zeile `Co-Authored-By: Claude`. Mehr dazu unter [Entstehung](#entstehung).
+
 <p align="center"><img src="docs/demo.gif" alt="Demo: ein Check-in vom Gefühl über die Bedürfnisse bis zu den Gründen, danach der Verlauf" width="390"></p>
 
 ## Ablauf: vom Groben ins Feine
@@ -57,3 +59,9 @@ Die Länge des Passworts bestimmt die Person selbst (mindestens ein Zeichen). In
 | `tests/` | Tests für Kernlogik, Demo und Prompts |
 
 Ein Check-in ist reines JSON (`src/core/types.ts`) und lässt sich so exportieren und später über viele Personen auswerten.
+
+## Entstehung
+
+Dieses Repository wurde mit Hilfe von KI erstellt: Der Code, die Tests, das Demo-GIF und diese Dokumentation sind im Dialog mit Claude Code (Anthropic) entstanden. Idee, Forschungsfrage, Konzept und alle inhaltlichen Entscheidungen kommen vom Projektautor; er hat die Ergebnisse geprüft und ausprobiert. Die Commits sind entsprechend mit `Co-Authored-By: Claude` gekennzeichnet.
+
+Die KI-Funktionen der App selbst (Vorschläge und Gespräch über Mistral oder eine eigene API) sind davon unabhängig und in der App als KI-gestützt gekennzeichnet.
