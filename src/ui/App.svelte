@@ -17,6 +17,7 @@
   import { currentProvider, detectDevKey } from './settings.svelte';
   import Start from './Start.svelte';
   import Summary from './Summary.svelte';
+  import { detectBiometric } from './biometric.svelte';
   import { askAtStart, ensureOpen, lockVault, saveCheckIn, startAutoLock, vault } from './vault.svelte';
 
   type Step = 'start' | 'emotions' | 'needs' | 'focus' | 'explore' | 'summary' | 'history';
@@ -44,7 +45,8 @@
   onMount(() => {
     detectDevKey();
     startAutoLock();
-    void askAtStart();
+    // Erst prüfen, ob es einen Fingerabdruck gibt, damit der Sperrbildschirm gleich danach fragen kann.
+    void detectBiometric().finally(askAtStart);
     void applyReminders().catch(() => {});
     // Tippen auf die Erinnerung: gleich einen neuen Check-in beginnen.
     onReminderTap(() => {

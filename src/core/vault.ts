@@ -20,7 +20,8 @@ export interface VaultFile {
 
 /** OWASP-Empfehlung für PBKDF2-SHA-256 (Stand 2023). */
 export const DEFAULT_ITERATIONS = 600_000;
-export const MIN_PASSWORD_LENGTH = 6;
+/** Wie lang das Passwort ist, entscheidet die Person selbst; leer geht nicht. */
+export const MIN_PASSWORD_LENGTH = 1;
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();

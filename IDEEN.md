@@ -26,4 +26,8 @@ Stand: 29.12.2026, erster Prototyp.
 - Gefühlsliste und vorbereitete Gründe fachlich prüfen.
 - Spracheingabe.
 - Erinnerungen auf einem echten Android-Gerät testen (Akkusparmodus, Neustart, genaue Uhrzeit).
-- Entsperren per Fingerabdruck statt Passwort in der Android-App.
+
+## Umgesetzt am 29.12.2026 (dritte Runde)
+
+- Entsperren per Fingerabdruck in der Android-App (am Gerät noch zu testen).
+- Keine Mindestlänge mehr für das Passwort.

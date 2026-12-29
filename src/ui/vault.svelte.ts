@@ -1,6 +1,7 @@
 import { parseSaved, removeEntry, upsertEntry, type SavedEntry } from '../core/saved';
 import type { CheckIn } from '../core/types';
 import { newKey, open, parseVaultFile, seal, type VaultKey } from '../core/vault';
+import { disableBiometric, enableBiometric } from './biometric.svelte';
 import { legacyApiKey, settings } from './settings.svelte';
 
 /**
@@ -37,6 +38,8 @@ export const vault = $state({
 
 let key: VaultKey | null = null;
 let apiKey = '';
+/** Nur solange entsperrt: damit sich der Fingerabdruck auch später noch einrichten lässt. */
+let password = '';
 let answer: ((ok: boolean) => void) | null = null;
 
 async function persist() {
@@ -52,8 +55,9 @@ function finish(ok: boolean) {
 }
 
 /** Legt das Passwort fest und übernimmt dabei alte, unverschlüsselte Daten. */
-export async function createVault(password: string) {
-  key = await newKey(password);
+export async function createVault(newPassword: string) {
+  key = await newKey(newPassword);
+  password = newPassword;
   apiKey = settings.remember ? settings.apiKey || legacyApiKey : '';
   vault.status = 'open';
   await persist();
@@ -64,11 +68,12 @@ export async function createVault(password: string) {
 }
 
 /** Wirft WrongPasswordError bei falschem Passwort. */
-export async function unlockVault(password: string) {
+export async function unlockVault(given: string) {
   const file = parseVaultFile(localStorage.getItem(VAULT_KEY));
   if (!file) return;
-  const result = await open<Content>(file, password);
+  const result = await open<Content>(file, given);
   key = result.vaultKey;
+  password = given;
   apiKey = result.content.apiKey ?? '';
   vault.entries = parseSaved(JSON.stringify(result.content.entries ?? []));
   vault.status = 'open';
@@ -79,6 +84,7 @@ export async function unlockVault(password: string) {
 export function lockVault() {
   if (vault.status !== 'open') return;
   key = null;
+  password = '';
   vault.entries = [];
   vault.status = 'locked';
   // Ein gemerkter Schlüssel ist nur entsperrt im Speicher.
@@ -94,13 +100,21 @@ export function cancelRequest() {
 export function resetVault() {
   localStorage.removeItem(VAULT_KEY);
   localStorage.removeItem(LEGACY_KEY);
+  void disableBiometric();
   key = null;
+  password = '';
   apiKey = '';
   vault.entries = [];
   vault.status = 'none';
   vault.legacy = false;
   if (settings.remember) settings.apiKey = '';
   finish(false);
+}
+
+/** Fingerabdruck für den offenen Tresor einrichten (Android fragt dabei nach dem Finger). */
+export async function enableBiometricUnlock(): Promise<boolean> {
+  if (vault.status !== 'open' || !password) return false;
+  return enableBiometric(password);
 }
 
 /** Sorgt dafür, dass der Tresor offen ist; fragt dafür nötigenfalls nach dem Passwort. */

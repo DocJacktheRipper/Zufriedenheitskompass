@@ -35,6 +35,8 @@ npm run build    # statische Web-App nach dist/
 
 Beim Start fragt die App nach dem Passwort (beim ersten Mal: festlegen; überspringbar). Ist sie entsperrt, wird jeder Check-in ab der Auswertung automatisch gespeichert, auch spätere Änderungen. Verschlüsselt im Browser bzw. in der App (AES-GCM-256, Schlüssel per PBKDF2 aus dem Passwort, automatische Sperre nach 5 Minuten im Hintergrund). Code aus VisBed übernommen.
 
+Die Länge des Passworts bestimmt die Person selbst (mindestens ein Zeichen). In der Android-App lässt sich zusätzlich der Fingerabdruck einrichten (beim Festlegen/Entsperren oder in den Einstellungen): Das Passwort liegt dann im Android-Keystore und wird nur nach dem Fingerabdruck freigegeben (`@capgo/capacitor-native-biometric`, `BIOMETRY_CURRENT_SET`). Kommt ein neuer Fingerabdruck dazu, wird es ungültig, und die App fragt einmal nach dem Passwort.
+
 ## Aufbau
 
 | Ordner | Inhalt |

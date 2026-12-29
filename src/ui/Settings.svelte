@@ -1,7 +1,23 @@
 <script lang="ts">
   import { MISTRAL_DEFAULT_CHAT_MODEL, MISTRAL_DEFAULT_MODEL } from '../providers/mistral';
   import { devKey, mistralReady, saveSettings, settings } from './settings.svelte';
-  import { rememberApiKey } from './vault.svelte';
+  import { biometric, disableBiometric } from './biometric.svelte';
+  import { enableBiometricUnlock, rememberApiKey, vault } from './vault.svelte';
+
+  let biometricBusy = $state(false);
+  let biometricError = $state('');
+  async function toggleBiometric(event: Event) {
+    const input = event.currentTarget as HTMLInputElement;
+    biometricError = '';
+    biometricBusy = true;
+    if (input.checked) {
+      if (!(await enableBiometricUnlock())) {
+        input.checked = false;
+        biometricError = 'Der Fingerabdruck wurde nicht eingerichtet.';
+      }
+    } else await disableBiometric();
+    biometricBusy = false;
+  }
 
   /** Beim Schließen: einen gemerkten Schlüssel verschlüsselt ablegen (fragt nötigenfalls nach dem Passwort). */
   function onclose() {
@@ -61,6 +77,22 @@
         verarbeitet, regeln deren Bedingungen. Der Schlüssel wird nur gespeichert, wenn du es oben ankreuzt.
       </p>
     </div>
+  {/if}
+
+  {#if biometric.available && vault.status !== 'none'}
+    <fieldset>
+      <legend>Entsperren</legend>
+      {#if vault.status === 'open'}
+        <label class="check">
+          <input type="checkbox" checked={biometric.enabled} disabled={biometricBusy} onchange={toggleBiometric} />
+          Mit Fingerabdruck entsperren
+        </label>
+        {#if biometricError}<p class="warn small" role="status">{biometricError}</p>{/if}
+        <p class="muted small">Dein Passwort wird dafür im geschützten Speicher von Android abgelegt und nur nach deinem Fingerabdruck freigegeben. Das Passwort funktioniert weiterhin.</p>
+      {:else}
+        <p class="muted small">Entsperre die App, um den Fingerabdruck ein- oder auszuschalten.</p>
+      {/if}
+    </fieldset>
   {/if}
 
   <form method="dialog"><button class="btn primary">Fertig</button></form>
