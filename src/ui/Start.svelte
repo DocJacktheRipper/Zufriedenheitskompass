@@ -99,6 +99,17 @@
     </div>
   {:else if vault.status === 'locked'}
     <button class="btn" onclick={() => ensureOpen()}>🔒 Gespeicherte Check-ins entsperren</button>
+  {:else if vault.status === 'unsupported'}
+    <p class="card notice" role="status">
+      Auf diesem Gerät liegen gespeicherte Check-ins, die diese Version der App nicht lesen kann, vermutlich aus einer neueren
+      Version. Sie bleiben unangetastet. Aktualisiere die App, um sie zu sehen. Bis dahin wird nichts gespeichert.
+    </p>
+  {/if}
+  {#if vault.status === 'open' && vault.hidden > 0}
+    <p class="small muted">
+      {vault.hidden === 1 ? 'Ein gespeicherter Eintrag stammt' : `${vault.hidden} gespeicherte Einträge stammen`} aus einer neueren Version
+      der App und {vault.hidden === 1 ? 'wird hier nicht angezeigt. Er bleibt erhalten.' : 'werden hier nicht angezeigt. Sie bleiben erhalten.'}
+    </p>
   {/if}
 </section>
 
@@ -107,6 +118,7 @@
   .logo { font-size: 3rem; }
   .start > p { max-width: 34rem; }
   .big { font-size: 1.1rem; padding: 0.7rem 1.6rem; }
+  .notice { max-width: 34rem; text-align: left; }
   .more { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; }
   .link { border: 0; background: none; color: var(--muted); text-decoration: underline; padding: 0.5rem; justify-self: start; }
   .saved { width: 100%; text-align: left; margin-top: 1rem; }

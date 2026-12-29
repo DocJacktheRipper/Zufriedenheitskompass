@@ -1,4 +1,4 @@
-import { parseSaved, removeEntry, upsertEntry, type SavedEntry } from '../core/saved';
+import { parseSavedSplit, removeEntry, splitSaved, upsertEntry, type SavedEntry } from '../core/saved';
 import type { CheckIn } from '../core/types';
 import { newKey, open, parseVaultFile, seal, type VaultKey } from '../core/vault';
 import { disableBiometric, enableBiometric } from './biometric.svelte';
@@ -24,12 +24,23 @@ interface Content {
   customKey?: string;
 }
 
-type Status = 'none' | 'locked' | 'open';
+/** unsupported: Es gibt gespeicherte Daten, die diese Version nicht lesen kann (z. B. aus einer neueren App). */
+type Status = 'none' | 'locked' | 'open' | 'unsupported';
 
-const legacy = parseSaved(localStorage.getItem(LEGACY_KEY));
+const legacySplit = parseSavedSplit(localStorage.getItem(LEGACY_KEY));
+const legacy = legacySplit.entries;
+
+function initialStatus(): Status {
+  const raw = localStorage.getItem(VAULT_KEY);
+  if (parseVaultFile(raw)) return 'locked';
+  // Nie einfach „kein Tresor“ annehmen, wenn etwas da ist: sonst würde ein neues Passwort es überschreiben.
+  return raw ? 'unsupported' : 'none';
+}
 
 export const vault = $state({
-  status: (parseVaultFile(localStorage.getItem(VAULT_KEY)) ? 'locked' : 'none') as Status,
+  status: initialStatus(),
+  /** Einträge, die diese Version nicht anzeigen kann (bleiben gespeichert) */
+  hidden: 0,
   /** Solange kein Passwort existiert, nur alte unverschlüsselte Einträge (zum Übernehmen). */
   entries: legacy as SavedEntry[],
   /** Bittet die Oberfläche um Passwort: festlegen oder entsperren. */
@@ -41,13 +52,20 @@ export const vault = $state({
 let key: VaultKey | null = null;
 let apiKey = '';
 let customKey = '';
+/**
+ * Was diese Version nicht versteht, aber nicht verlieren darf: Einträge aus neueren
+ * Versionen (bzw. beschädigte) und unbekannte Felder des Tresorinhalts.
+ */
+let foreign: unknown[] = legacySplit.foreign;
+let extra: Record<string, unknown> = {};
 /** Nur solange entsperrt: damit sich der Fingerabdruck auch später noch einrichten lässt. */
 let password = '';
 let answer: ((ok: boolean) => void) | null = null;
 
 async function persist() {
   if (!key) throw new Error('Tresor ist gesperrt.');
-  const content: Content = { entries: $state.snapshot(vault.entries) as SavedEntry[], apiKey, customKey };
+  const entries = [...($state.snapshot(vault.entries) as SavedEntry[]), ...(foreign as SavedEntry[])];
+  const content: Content = { ...extra, entries, apiKey, customKey };
   localStorage.setItem(VAULT_KEY, JSON.stringify(await seal(key, content)));
 }
 
@@ -59,6 +77,7 @@ function finish(ok: boolean) {
 
 /** Legt das Passwort fest und übernimmt dabei alte, unverschlüsselte Daten. */
 export async function createVault(newPassword: string) {
+  if (vault.status === 'unsupported') throw new Error('Vorhandene Daten würden überschrieben.');
   key = await newKey(newPassword);
   password = newPassword;
   apiKey = settings.remember ? settings.apiKey || legacyApiKey : '';
@@ -76,11 +95,17 @@ export async function unlockVault(given: string) {
   const file = parseVaultFile(localStorage.getItem(VAULT_KEY));
   if (!file) return;
   const result = await open<Content>(file, given);
+  // Bekannte Felder werden unten gelesen, alles Unbekannte bleibt beim Speichern erhalten.
+  const { entries, apiKey: _apiKey, customKey: _customKey, ...rest } = result.content;
+  const split = splitSaved(entries);
+  foreign = split.foreign;
+  vault.hidden = foreign.length;
+  extra = rest;
   key = result.vaultKey;
   password = given;
   apiKey = result.content.apiKey ?? '';
   customKey = result.content.customKey ?? '';
-  vault.entries = parseSaved(JSON.stringify(result.content.entries ?? []));
+  vault.entries = split.entries;
   vault.status = 'open';
   if (settings.remember && apiKey) settings.apiKey = apiKey;
   if (settings.remember && customKey) settings.customKey = customKey;
@@ -91,6 +116,8 @@ export function lockVault() {
   if (vault.status !== 'open') return;
   key = null;
   password = '';
+  foreign = [];
+  extra = {};
   vault.entries = [];
   vault.status = 'locked';
   // Ein gemerkter Schlüssel ist nur entsperrt im Speicher.
@@ -107,6 +134,8 @@ export function resetVault() {
   localStorage.removeItem(VAULT_KEY);
   localStorage.removeItem(LEGACY_KEY);
   void disableBiometric();
+  foreign = [];
+  extra = {};
   key = null;
   password = '';
   apiKey = customKey = '';
@@ -126,6 +155,7 @@ export async function enableBiometricUnlock(): Promise<boolean> {
 /** Sorgt dafür, dass der Tresor offen ist; fragt dafür nötigenfalls nach dem Passwort. */
 export function ensureOpen(): Promise<boolean> {
   if (vault.status === 'open') return Promise.resolve(true);
+  if (vault.status === 'unsupported') return Promise.resolve(false);
   answer?.(false);
   vault.request = vault.status === 'none' ? 'create' : 'unlock';
   return new Promise((resolve) => (answer = resolve));

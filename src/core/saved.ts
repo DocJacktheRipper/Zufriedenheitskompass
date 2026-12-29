@@ -1,5 +1,8 @@
 import type { CheckIn } from './types';
 
+/** Datenformat eines Check-ins, das diese App-Version versteht. */
+export const CHECKIN_VERSION = 1;
+
 /** Ein gespeicherter Check-in. */
 export interface SavedEntry {
   id: string;
@@ -13,20 +16,33 @@ function isEntry(value: unknown): value is SavedEntry {
   return (
     typeof e?.id === 'string' &&
     typeof e.savedAt === 'string' &&
-    e.checkIn?.version === 1 &&
+    e.checkIn?.version === CHECKIN_VERSION &&
     Array.isArray(e.checkIn.emotions) &&
     typeof e.checkIn.needs === 'object' &&
     Array.isArray(e.checkIn.explorations)
   );
 }
 
-/** Liest gespeicherte Einträge; Kaputtes wird übersprungen statt alles zu verlieren. */
+/**
+ * Teilt gespeicherte Einträge auf: was diese Version versteht, und alles andere
+ * (aus einer neueren App-Version oder beschädigt). Das andere wird nicht angezeigt,
+ * aber unverändert mitgespeichert, damit es beim nächsten Speichern nicht verloren geht.
+ */
+export function splitSaved(data: unknown): { entries: SavedEntry[]; foreign: unknown[] } {
+  const list = Array.isArray(data) ? data : [];
+  return { entries: list.filter(isEntry), foreign: list.filter((item) => !isEntry(item)) };
+}
+
+/** Liest gespeicherte Einträge, die diese Version versteht (siehe splitSaved). */
 export function parseSaved(raw: string | null): SavedEntry[] {
+  return parseSavedSplit(raw).entries;
+}
+
+export function parseSavedSplit(raw: string | null): { entries: SavedEntry[]; foreign: unknown[] } {
   try {
-    const data: unknown = JSON.parse(raw ?? '[]');
-    return Array.isArray(data) ? data.filter(isEntry) : [];
+    return splitSaved(JSON.parse(raw ?? '[]'));
   } catch {
-    return [];
+    return { entries: [], foreign: [] };
   }
 }
 

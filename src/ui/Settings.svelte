@@ -151,7 +151,7 @@
     {/if}
   </fieldset>
 
-  {#if biometric.available && vault.status !== 'none'}
+  {#if biometric.available && (vault.status === 'open' || vault.status === 'locked')}
     <fieldset>
       <legend>Entsperren</legend>
       {#if vault.status === 'open'}

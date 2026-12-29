@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addCause, causesByDomain, createCheckIn, focusAreas, getExploration, overview, setCauseIntensity, setNeed, toggleEmotion, updateExploration,
 } from '../src/core/checkin';
-import { parseSaved, upsertEntry } from '../src/core/saved';
+import { parseSaved, splitSaved, upsertEntry } from '../src/core/saved';
 import { demoProvider } from '../src/providers/demo';
 import { buildCauseMessages, buildChatMessages, parseCauseResult } from '../src/providers/mistral/prompts';
 
@@ -63,6 +63,13 @@ describe('Speichern', () => {
     const fresh = { id: 'b', savedAt: 'y', checkIn: { ...createCheckIn(new Date('2026-06-01')), id: 'b' } };
     expect(parseSaved(JSON.stringify([old, { kaputt: true }]))).toHaveLength(1);
     expect(upsertEntry([fresh], old).map((e) => e.id)).toEqual(['b', 'a']);
+  });
+  it('legt Einträge aus neueren Versionen beiseite, statt sie zu verwerfen', () => {
+    const current = { id: 'a', savedAt: 'x', checkIn: { ...createCheckIn(), id: 'a' } };
+    const future = { id: 'z', savedAt: 'y', checkIn: { version: 2, id: 'z', intentions: ['Freunde anrufen'] } };
+    const { entries, foreign } = splitSaved([current, future, 'kaputt']);
+    expect(entries.map((e) => e.id)).toEqual(['a']);
+    expect(foreign).toEqual([future, 'kaputt']);
   });
 });
 
