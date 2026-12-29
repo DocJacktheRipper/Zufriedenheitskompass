@@ -105,7 +105,7 @@ describe('Teilgleiche Vorschläge', () => {
   });
 });
 
-import { domainTotals, emotionStats, historyPoints, recurringCauses } from '../src/core/history';
+import { domainTotals, emotionStats, historyPoints, pastCauses, recurringCauses } from '../src/core/history';
 import { describeReminders, nextReminder, normalizeReminders, reminderSlots } from '../src/core/reminders';
 
 describe('Verlauf', () => {
@@ -124,6 +124,12 @@ describe('Verlauf', () => {
     const points = historyPoints([b, a]);
     expect(points.map((p) => [p.needs.body, p.balance])).toEqual([[3, -1], [7, 0.5]]);
     expect(historyPoints([a, b], Date.parse('2026-12-05'))).toHaveLength(1);
+  });
+  it('schlägt frühere Gründe des Bereichs vor: häufigste zuerst, ohne den laufenden Check-in', () => {
+    const past = pastCauses([a, b], 'body');
+    expect(past.map((p) => [p.label, p.count, p.averageIntensity])).toEqual([['zu wenig schlaf', 2, 6], ['Lärm', 1, 6]]);
+    expect(pastCauses([a, b], 'body', b.id).map((p) => p.label)).toEqual(['Zu wenig Schlaf']);
+    expect(pastCauses([a, b], 'social')).toEqual([]);
   });
   it('zählt Gefühle, Lebensbereiche und wiederkehrende Gründe', () => {
     expect(emotionStats([a, b])[0]).toMatchObject({ id: 'sad', count: 2, averageIntensity: 5 });

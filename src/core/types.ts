@@ -24,7 +24,12 @@ export interface Cause {
   id: string;
   label: string;
   domain: DomainId;
-  origin: 'suggested' | 'own';
+  /**
+   * Woher der Grund kam: von der App/KI vorgeschlagen, selbst geschrieben oder aus
+   * früheren Check-ins übernommen. Wichtig für die Auswertung, weil Vorschläge aus dem
+   * eigenen Verlauf eher wieder gewählt werden.
+   */
+  origin: 'suggested' | 'own' | 'history';
   /** 1–10: Wie stark trägt das bei? */
   intensity: number;
 }

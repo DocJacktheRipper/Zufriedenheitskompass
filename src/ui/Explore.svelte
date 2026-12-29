@@ -3,8 +3,9 @@
   import { onMount, untrack } from 'svelte';
   import { addCause, getExploration, normalizeLabel, removeCause, setCauseIntensity, updateExploration } from '../core/checkin';
   import { DOMAIN_IDS, DOMAINS, type DomainId } from '../core/domains';
+  import { pastCauses } from '../core/history';
   import { AREAS, type AreaId } from '../core/needs';
-  import type { ChatMessage, CheckIn, Exploration } from '../core/types';
+  import type { Cause, ChatMessage, CheckIn, Exploration } from '../core/types';
   import { openingQuestion, ProviderError, type Provider, type SuggestedCause } from '../providers/types';
   import Scale from './Scale.svelte';
 
@@ -12,6 +13,7 @@
     checkIn,
     areaId,
     provider,
+    past = [],
     change,
     done,
     onCrisis,
@@ -19,6 +21,8 @@
     checkIn: CheckIn;
     areaId: AreaId;
     provider: Provider;
+    /** Gespeicherte Check-ins (nur entsperrt), für Vorschläge aus dem Verlauf */
+    past?: CheckIn[];
     change: (c: CheckIn) => void;
     done: () => void;
     onCrisis: () => void;
@@ -38,10 +42,21 @@
   let log = $state<HTMLElement>();
   const controllers = new Set<AbortController>();
 
+  /** Aus dem Verlauf zunächst nur wenige zeigen, damit sie die neuen Vorschläge nicht verdrängen. */
+  const HISTORY_STEP = 3;
+  let historyShown = $state(HISTORY_STEP);
+  const isTaken = (label: string) => exploration.causes.some((c) => normalizeLabel(c.label) === normalizeLabel(label));
+  const fromHistory = $derived(pastCauses(past, areaId, checkIn.id).filter((c) => !isTaken(c.label)));
+  const visibleHistory = $derived(fromHistory.slice(0, historyShown));
+
   const known = () => [...exploration.causes.map((c) => c.label), ...offered.map((c) => c.label)];
   const visibleOffers = $derived(
-    offered.filter((o) => !exploration.causes.some((c) => normalizeLabel(c.label) === normalizeLabel(o.label))),
+    offered.filter((o) => !isTaken(o.label) && !visibleHistory.some((h) => normalizeLabel(h.label) === normalizeLabel(o.label))),
   );
+  const ago = (t: number) => {
+    const days = Math.round((Date.now() - t) / 86_400_000);
+    return days < 1 ? 'heute' : days === 1 ? 'gestern' : `vor ${days} Tagen`;
+  };
 
   /** Liest immer den aktuellen Stand, auch nach einem await. */
   const save = (update: (e: Exploration) => Exploration) => change(updateExploration(checkIn, update(getExploration(checkIn, areaId))));
@@ -110,7 +125,7 @@
     }
   }
 
-  function take(cause: SuggestedCause, origin: 'suggested' | 'own' = 'suggested') {
+  function take(cause: SuggestedCause, origin: Cause['origin'] = 'suggested') {
     save((e) => addCause(e, { ...cause, origin }));
   }
 
@@ -172,6 +187,25 @@
 
     <div class="stack">
       <div class="card stack">
+        {#if visibleHistory.length}
+          <div class="history">
+            <h2>Aus deinem Verlauf</h2>
+            <p class="muted small">Gründe, die du früher bei {area.label} festgehalten hast.</p>
+            <div class="chips">
+              {#each visibleHistory as cause (cause.label)}
+                <button class="chip past" onclick={() => take(cause, 'history')}
+                  title="{cause.count}× festgehalten, zuletzt {ago(cause.lastAt)}, Ø Stärke {cause.averageIntensity.toLocaleString('de-DE')}">
+                  ↺ {cause.label} <span class="count">{cause.count}×</span>
+                </button>
+              {/each}
+            </div>
+            {#if fromHistory.length > historyShown}
+              <button class="link small" onclick={() => (historyShown += HISTORY_STEP)}>
+                Weitere aus dem Verlauf ({fromHistory.length - historyShown})
+              </button>
+            {/if}
+          </div>
+        {/if}
         <h2>Könnte das mitspielen?</h2>
         {#if visibleOffers.length}
           <div class="chips">
@@ -202,6 +236,7 @@
           <div class="cause">
             <div class="head">
               <strong>{cause.label}</strong>
+              {#if cause.origin === 'history'}<span class="badge" title="Aus einem früheren Check-in übernommen">aus dem Verlauf</span>{/if}
               <button class="remove" aria-label="{cause.label} entfernen" onclick={() => save((e) => removeCause(e, cause.id))}>×</button>
             </div>
             <select class="domain small" value={cause.domain} aria-label="Lebensbereich von {cause.label}"
@@ -235,6 +270,11 @@
   .msg.assistant p { background: var(--open); border-bottom-left-radius: 4px; }
   .msg.user { align-self: flex-end; justify-items: end; }
   .msg.user p { background: var(--center); color: var(--on-center); border-bottom-right-radius: 4px; }
+  .history { display: grid; gap: 0.5rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--line); }
+  .history .link { justify-self: start; }
+  .chip.past { border-style: dashed; }
+  .count { color: var(--muted); font-size: 0.85em; margin-left: 0.2rem; }
+  .badge { font-size: 0.75rem; color: var(--muted); border: 1px dashed var(--line); border-radius: 999px; padding: 0.05rem 0.5rem; white-space: nowrap; }
   .link { border: 0; background: none; color: var(--muted); text-decoration: underline; padding: 0.2rem 0.3rem; }
   .send { display: flex; gap: 0.5rem; align-items: end; }
   .send textarea { resize: vertical; }
@@ -243,6 +283,7 @@
   .own input { grid-column: 1 / -1; }
   .cause { display: grid; gap: 0.25rem; padding-top: 0.6rem; border-top: 1px solid var(--line); }
   .cause:first-of-type { border-top: 0; padding-top: 0; }
+  .head strong { margin-right: auto; }
   .head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
   .domain { justify-self: start; border: 1px solid var(--line); border-radius: 999px; padding: 0.15rem 0.6rem; background: var(--surface); color: var(--muted); }
   .remove { border: 0; background: none; font-size: 1.3rem; color: var(--muted); min-width: 40px; min-height: 40px; }

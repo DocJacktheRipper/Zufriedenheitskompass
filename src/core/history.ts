@@ -113,6 +113,41 @@ export function recurringCauses(checkIns: CheckIn[]): RecurringCause[] {
     .sort((a, b) => b.count - a.count || b.averageIntensity - a.averageIntensity);
 }
 
+export interface PastCause {
+  label: string;
+  /** Lebensbereich beim letzten Mal */
+  domain: DomainId;
+  /** In wie vielen früheren Check-ins */
+  count: number;
+  /** Zuletzt festgehalten (ms) */
+  lastAt: number;
+  averageIntensity: number;
+}
+
+/**
+ * Gründe, die in früheren Check-ins für diesen Bedürfnisbereich festgehalten wurden:
+ * am häufigsten zuerst, bei Gleichstand die jüngsten. Der laufende Check-in zählt nicht mit.
+ */
+export function pastCauses(checkIns: CheckIn[], areaId: AreaId, currentId?: string): PastCause[] {
+  const map = new Map<string, PastCause & { ids: Set<string>; sum: number; n: number }>();
+  for (const c of checkIns) {
+    if (c.id === currentId) continue;
+    const t = Date.parse(c.createdAt);
+    for (const cause of c.explorations.find((e) => e.areaId === areaId)?.causes ?? []) {
+      const key = normalizeLabel(cause.label);
+      const entry = map.get(key) ?? { label: cause.label, domain: cause.domain, count: 0, lastAt: 0, averageIntensity: 0, ids: new Set<string>(), sum: 0, n: 0 };
+      entry.ids.add(c.id);
+      entry.sum += cause.intensity;
+      entry.n += 1;
+      if (t >= entry.lastAt) Object.assign(entry, { lastAt: t, label: cause.label, domain: cause.domain });
+      map.set(key, entry);
+    }
+  }
+  return [...map.values()]
+    .map(({ ids, sum, n, ...rest }) => ({ ...rest, count: ids.size, averageIntensity: Math.round((sum / n) * 10) / 10 }))
+    .sort((a, b) => b.count - a.count || b.lastAt - a.lastAt);
+}
+
 /** Durchschnitt je Bereich über alle Punkte (für die Kopfzeile der kleinen Diagramme). */
 export function areaAverages(points: HistoryPoint[]): Record<AreaId, number | null> {
   return Object.fromEntries(

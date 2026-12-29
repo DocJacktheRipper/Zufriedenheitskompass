@@ -209,7 +209,7 @@
       <Focus {checkIn} explore={(id) => { areaId = id; go('explore'); }} finish={() => go('summary')} back={() => go('needs')} />
     {:else if step === 'explore' && areaId}
       {#key areaId}
-        <Explore {checkIn} {areaId} {provider} change={(c) => (checkIn = c)} done={() => go('focus')} onCrisis={() => (crisis = true)} />
+        <Explore {checkIn} {areaId} {provider} past={vault.status === 'open' ? vault.entries.map((e) => e.checkIn) : []} change={(c) => (checkIn = c)} done={() => go('focus')} onCrisis={() => (crisis = true)} />
       {/key}
     {:else if step === 'history'}
       <History entries={vault.entries} open={openSaved} back={() => go(returnTo)} />
